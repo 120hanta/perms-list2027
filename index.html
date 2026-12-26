@@ -414,6 +414,32 @@ for(const [label,n] of [["Clans",CLANS.length],["offen",CLANS.filter(c=>!c.close
   const d=el("div"),b=el("b","","0");d.append(b,label);$("stats").append(d);
   let t0;requestAnimationFrame(function up(t){t0??=t;const k=Math.min(1,(t-t0)/1200);b.textContent=Math.round(n*k);if(k<1)requestAnimationFrame(up);});
 }
+// Nach einem Laden/Speichern aus der Datenbank: Liste, Stats, Kugel und "Gerade offen" neu aufbauen
+function rebuildStats(){
+  $("stats").replaceChildren();
+  for(const [label,n] of [["Clans",CLANS.length],["offen",CLANS.filter(c=>!c.closed&&!c.unknown).length],["zu",CLANS.filter(c=>c.closed).length]]){
+    const d=el("div"),b=el("b","",String(n));d.append(b,label);$("stats").append(d);
+  }
+}
+function rebuildOpens(){
+  $("opens").replaceChildren();
+  for(const c of CLANS.filter(c=>!c.closed&&!c.unknown)){
+    const b=el("button");b.type="button";b.append(iconEl(c),el("span","",c.name));
+    b.onclick=()=>{pick=c.name;render();location.hash="#liste";scrollTo(0,0);};$("opens").append(b);
+  }
+}
+function rebuildOrb(){
+  $("orb").querySelectorAll(".bub").forEach(x=>x.remove());
+  bubs.length=0;
+  CLANS.forEach((c,i)=>{
+    const b=el("div","bub"),ic=iconEl(c);
+    if(ic.tagName!=="IMG")ic.textContent=c.name;
+    ic.style.animationDelay=i*80+"ms";b.append(ic);b.title=c.name;
+    if(!c.closed)b.onclick=()=>{pick=c.name;render();location.hash="#liste";};
+    $("orb").append(b);bubs.push([b,ball(CLANS.length,i)]);
+  });
+}
+function resync(){render();rebuildStats();rebuildOpens();rebuildOrb();}
 
 let sure=false,icon="";
 $("ag").onchange=async()=>{
