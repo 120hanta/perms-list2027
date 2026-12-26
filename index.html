@@ -198,6 +198,22 @@ nav{animation:drop .7s 1.3s cubic-bezier(.2,1.2,.4,1) backwards}
 #start h1 span.dim{animation:up .8s .12s backwards,sheen 4s 2s linear infinite;background:linear-gradient(100deg,#666 35%,#fff 50%,#666 65%) 0/250% 100%;-webkit-background-clip:text;background-clip:text}
 @keyframes sheen{from{background-position:100% 0}to{background-position:-66% 0}}
 @media (prefers-reduced-motion:reduce){#intro{display:none}}
+/* Lockereres, kleineres Design statt fett */
+h1,#start h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:600;letter-spacing:-.02em}
+#intro b{font-size:clamp(2rem,7vw,4rem);font-weight:600}
+summary{font-size:.95rem;font-weight:500}
+.go,.cards button,#login,.logo,#auth #go,nav::before{font-weight:600}
+.item{font:500 .92rem "Inter Tight",sans-serif}
+.stats b{font-size:1.8rem;font-weight:600}
+.tick div{font-weight:500;font-size:1.3rem}
+.bub .ic{font-weight:500}
+.head h2{font-size:clamp(1.5rem,3.4vw,2.2rem);letter-spacing:-.02em}
+.cards button{font-size:1.05rem}
+.kicker,.sub{font-size:.95rem}
+.tile b{font-size:1.15rem;font-weight:600}
+.pill{font-weight:500;font-size:13px;padding:6px 14px}
+#who{font-weight:500}
+.card{padding:clamp(16px,2.6vw,24px)}
 </style>
 </head>
 <body>
@@ -279,19 +295,27 @@ let CLANS=JSON.parse(document.getElementById("data").textContent);
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 const ICONS={};
-// Discord-API: Invite-Code -> Server-Icon
+// Discord-API: Invite-Code -> Server-Icon + Name + Online-Zahl. Braucht nur den Invite, kein Bot-Token/Login.
 function serverIcon(code){
-  return ICONS[code]??=fetch("https://discord.com/api/v10/invites/"+encodeURIComponent(code))
+  return ICONS[code]??=fetch("https://discord.com/api/v10/invites/"+encodeURIComponent(code)+"?with_counts=true")
     .then(r=>r.ok?r.json():null)
-    .then(d=>d&&d.guild&&d.guild.icon?`https://cdn.discordapp.com/icons/${d.guild.id}/${d.guild.icon}.png?size=96`:null)
+    .then(d=>d&&d.guild?{
+      icon:d.guild.icon?`https://cdn.discordapp.com/icons/${d.guild.id}/${d.guild.icon}.png?size=96`:null,
+      name:d.guild.name,online:d.approximate_presence_count,total:d.approximate_member_count
+    }:null)
     .catch(()=>null);
 }
 let pick="";
 function iconEl(c){
   const ic=el(c.icon?"img":"span","ic",c.icon?"":c.name.slice(0,3));
   if(c.icon){ic.src=c.icon;ic.alt="";}
-  const m=(c.invite||"").match(/^https:\/\/(?:discord\.gg|discord\.com\/invite)\/([\w-]+)/);
-  if(m&&!c.icon)serverIcon(m[1]).then(u=>{if(u){const i=el("img","ic");i.alt="";i.src=u;ic.replaceWith(i);}});
+  const m=(c.invite||"").match(/^(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord\.com\/invite)\/([\w-]+)/i);
+  if(m&&!c.icon)serverIcon(m[1]).then(d=>{
+    if(!d)return;
+    const t=d.name+(d.online!=null?" · "+d.online+" online":"");
+    if(d.icon){const i=el("img","ic");i.alt="";i.src=d.icon;i.title=t;ic.replaceWith(i);}
+    else ic.title=t;
+  });
   return ic;
 }
 const state=c=>c.closed?"Zu":c.unknown?"Unbekannt":"Offen";
