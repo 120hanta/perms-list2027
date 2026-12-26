@@ -32,15 +32,20 @@
  },
  {
   "name": "120%",
+  "original": "",
+  "founder": "",
+  "invite": "https://discord.gg/120gen",
+  "closed": false,
+  "unknown": false,
+  "icon": "",
   "perms": [
    [
     "totengraeber",
     "Full Perms",
-    100
+    0
    ]
   ],
-  "original": "",
-  "founder": ""
+  "iconUrl": "https://cdn.discordapp.com/icons/1577693272397189312/976f6b10a8042a4ad0f621e5e6f31755.png?size=96"
  },
  {
   "name": "!FRØ",
