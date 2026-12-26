@@ -214,6 +214,50 @@ summary{font-size:.95rem;font-weight:500}
 .pill{font-weight:500;font-size:13px;padding:6px 14px}
 #who{font-weight:500}
 .card{padding:clamp(16px,2.6vw,24px)}
+/* Dashboard-Look: flach, dunkel, runde Tabs, Zeilen */
+:root{--bg:#0a0a0b;--panel:#111113;--row:#161618;--line:#ffffff12;--mute:#85858c}
+html,body{background:var(--bg)}
+#smoke{opacity:.35}
+main{max-width:1280px;padding-top:12px}
+nav{border-radius:14px;background:var(--panel);padding:8px 10px;margin-bottom:24px;font-size:13px}
+nav a{padding:5px 12px;color:var(--mute)}
+#login{padding:6px 16px;font-size:13px}
+.cards button,.steps>div,.faq,.about div{background:var(--panel);border-radius:14px}
+#liste>h1,#liste>h1+p{display:none}
+#pills,#sort{display:inline-flex;flex-wrap:wrap;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:99px}
+#pills{display:flex;width:max-content;max-width:100%;margin:0 auto 14px}
+.pill{border:0;background:none;color:var(--mute);padding:6px 16px}
+.pill.sel{background:#fff;color:#000}
+.pill small{margin-left:8px;opacity:.55}
+#q{margin:0;padding:10px 18px;font-size:13px;background:var(--panel)}
+#c{font-size:12px;margin:8px 4px 0}
+.split{grid-template-columns:250px minmax(0,1fr);margin-top:8px;gap:12px}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px;min-width:0}
+#sort{display:flex;margin-bottom:10px}
+#sort .pill{flex:1;padding:4px 6px;font-size:12px}
+.split #list{gap:2px;padding:0;max-height:64vh}
+.item{background:none;border-color:transparent;border-radius:12px;padding:6px 8px;font-size:.85rem}
+.item .ic{width:32px;height:32px;font-size:10px}
+.item:hover:enabled{transform:none;background:#ffffff0a}
+.item.sel{background:#232326;color:var(--ink);border-color:var(--line);box-shadow:none}
+.item .count{margin-left:auto;font-size:11px;color:var(--mute);font-weight:400}
+.item .ban{width:14px;height:14px}
+.card{background:var(--panel);border-radius:18px;padding:14px;transform:none}
+.head{margin-bottom:10px;gap:12px}
+.head .ic{width:42px;height:42px;border-radius:50%;background:#232326;font-size:11px}
+.head h2{font-size:1.1rem;letter-spacing:0}
+.head small{display:block;color:var(--mute);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips span{font-size:12px;padding:4px 12px;border-radius:99px;background:var(--row);border:1px solid var(--line);color:var(--mute);overflow-wrap:anywhere}
+.chips b{color:var(--ink);font-weight:500;margin-left:6px}
+.rec{display:grid;grid-template-columns:80px repeat(2,minmax(0,1fr));gap:12px;align-items:center;padding:12px 16px;margin-top:6px;background:var(--row);border:1px solid var(--line);border-radius:14px;font-size:12px;color:var(--mute);animation:in .4s backwards;transition:border-color .2s,background .2s}
+.rec:hover{background:#1c1c1f;border-color:#ffffff2e}
+.rec b{display:block;color:var(--ink);font:500 13px "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.rec .bar{margin-top:6px}
+.rec .bar i{display:block;height:100%;background:#fff;animation:grow .9s both;transform-origin:left}
+.join{margin-top:14px;padding:9px 22px;font-size:13px;animation:none;box-shadow:none}
+#who[hidden]+#login{margin-left:auto}
+@media (max-width:719px){.split{grid-template-columns:1fr}.split #list{max-height:36vh}.rec{grid-template-columns:repeat(2,minmax(0,1fr))}.rec>span:first-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -281,10 +325,10 @@ summary{font-size:.95rem;font-weight:500}
     <input id="tok" type="password" placeholder="GitHub-Token (nur zum Speichern)" aria-label="GitHub-Token" autocomplete="off">
     <p id="am" role="status">Übernehmen und Löschen speichern direkt auf GitHub.</p>
   </form>
+  <div id="pills"></div>
   <input id="q" type="search" placeholder="Clan oder Nickname suchen" aria-label="Clan oder Nickname suchen">
   <p id="c" aria-live="polite"></p>
-  <div id="pills"></div>
-  <div class="split"><div id="list"></div><div id="detail" aria-live="polite"></div></div>
+  <div class="split"><div class="side"><div id="sort"></div><div id="list"></div></div><div id="detail" aria-live="polite"></div></div>
   <button id="open" type="button">Admin</button>
 </section>
 </main>
@@ -332,44 +376,47 @@ function iconEl(c){
 const state=c=>c.closed?"Zu":c.unknown?"Unbekannt":"Offen";
 const GREY=["#ffffff","#bdbdbd","#858585","#575757","#dcdcdc","#9e9e9e"];
 let filter="Alle";
+const field=(label,value)=>{const f=el("span","",label);f.append(el("b","",value));return f;};
 function show(c){
   const d=el("div","card");
   if(!c){d.append(el("p","","Kein offener Clan ausgewählt."));return $("detail").replaceChildren(d);}
-  const h=el("div","head"),av=el("div","av"),t=el("div","");
-  av.append(iconEl(c));t.append(el("h2","",c.name),el("span","tag",state(c)));h.append(av,t);d.append(h);
-  const tiles=el("div","tiles");
-  for(const [l,v] of [["Original Founder",c.original],["Jetziger Founder",c.founder]]){
-    const f=el("div","tile",l);f.append(el("b","",v||"nicht eingetragen"));tiles.append(f);
+  const h=el("div","head"),t=el("div",""),n=c.perms.length;
+  t.append(el("h2","",c.name),el("small","",n+(n===1?" Eintrag":" Einträge")));h.append(iconEl(c),t);
+  const chips=el("div","chips");
+  for(const [l,v] of [["Status",state(c)],["Original Founder",c.original],["Jetziger Founder",c.founder]]){
+    const x=el("span","",l);x.append(el("b","",v||"nicht eingetragen"));chips.append(x);
   }
-  d.append(tiles);
-  if(c.perms.length){
-    const sum=Math.max(100,c.perms.reduce((a,p)=>a+p[2],0)),box=el("div","perms"),ring=el("div","donut"),leg=el("div","leg");
-    let at=0;
-    ring.style.background="conic-gradient("+c.perms.map((p,i)=>{const from=at;at+=p[2]/sum*100;return GREY[i%6]+" "+from+"% "+at+"%";}).join(",")+",#222 "+at+"% 100%)";
-    c.perms.forEach(([n,txt,w],i)=>{
-      const r=el("div","line"),top=el("div","row"),bar=el("div","bar"),fill=el("i");
-      top.append(el("span","",n),el("span","",txt));fill.style.cssText="width:"+w+"%;background:"+GREY[i%6];
-      fill.style.animationDelay=r.style.animationDelay=(.15+i*.1)+"s";bar.append(fill);r.append(top,bar);leg.append(r);
-    });
-    box.append(ring,leg);d.append(box);
-  }else d.append(el("p","empty","Perms nicht eingetragen"));
+  d.append(h,chips);
+  c.perms.forEach(([name,txt,w],i)=>{
+    const r=el("div","rec"),share=field("Anteil",txt||"–"),bar=el("div","bar"),fill=el("i");
+    fill.style.width=w+"%";bar.append(fill);share.append(bar);
+    r.style.animationDelay=i*60+"ms";r.append(el("span","","Eintrag "+(i+1)),field("Username",name),share);d.append(r);
+  });
+  if(!n)d.append(el("p","empty","Perms nicht eingetragen"));
   if(/^https:\/\/discord\.(gg|com\/invite)\//.test(c.invite||"")){
     const a=el("a","go join","Server beitreten");a.href=c.invite;a.target="_blank";a.rel="noopener noreferrer";d.append(a);
   }else d.append(el("p","empty","Kein Invite eingetragen"));
   $("detail").replaceChildren(d);
 }
+let sort="Liste";
 function render(){
   const q=$("q").value.trim().toLowerCase();
   const hits=CLANS.filter(c=>(filter==="Alle"||state(c)===filter)&&[c.name,c.original,c.founder,...c.perms.map(p=>p[0])].join(" ").toLowerCase().includes(q));
+  if(sort==="A–Z")hits.sort((a,b)=>a.name.localeCompare(b.name,"de",{numeric:true}));
+  if(sort==="Meiste")hits.sort((a,b)=>b.perms.length-a.perms.length);
+  $("sort").replaceChildren(...["Liste","A–Z","Meiste"].map(n=>{
+    const p=el("button","pill"+(n===sort?" sel":""),n);p.type="button";p.onclick=()=>{sort=n;render();};return p;
+  }));
   $("c").textContent=hits.length?hits.length+(hits.length===1?" Clan":" Clans"):"Nichts gefunden. Probier einen anderen Namen oder Filter.";
   const sel=hits.find(c=>c.name===pick&&!c.closed)||hits.find(c=>!c.closed);
   $("pills").replaceChildren(...["Alle","Offen","Unbekannt","Zu"].map(n=>{
-    const p=el("button","pill"+(n===filter?" sel":""),n);p.type="button";p.onclick=()=>{filter=n;render();};return p;
+    const p=el("button","pill"+(n===filter?" sel":""),n);p.type="button";p.append(el("small","",String(CLANS.filter(c=>n==="Alle"||state(c)===n).length)));
+    p.onclick=()=>{filter=n;render();};return p;
   }));
   $("list").replaceChildren(...hits.map((c,n)=>{
     const b=el("button","item"+(c===sel?" sel":"")),t=el("span","nm",c.name);b.type="button";b.disabled=!!c.closed;b.style.animationDelay=n*45+"ms";
     t.append(el("small","",state(c)));b.append(iconEl(c),t);
-    if(c.closed)b.append(el("span","ban"));
+    b.append(c.closed?el("span","ban"):el("span","count",String(c.perms.length)));
     b.onclick=()=>{
       pick=c.name;for(const x of $("list").children)x.classList.toggle("sel",x===b);
       show(c);if(innerWidth<720)$("detail").scrollIntoView({behavior:"smooth"});
@@ -614,7 +661,7 @@ addEventListener("scroll",()=>{bar.style.transform=`scaleX(${scrollY/Math.max(1,
 if(!calm){
   let lit=null;
   addEventListener("pointermove",e=>{
-    const c=e.target.closest(".card,.cards button,.steps>div,.about div");
+    const c=e.target.closest(".cards button,.steps>div,.about div");
     if(lit&&lit!==c)lit.style.transform="";
     lit=c;if(!c)return;
     const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,k=c.classList.contains("card")?4:12;
