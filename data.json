@@ -1,0 +1,137 @@
+[
+ {
+  "name": "110%",
+  "original": "psycho",
+  "founder": "Hanta",
+  "invite": "https://discord.gg/vAedNaA8Y",
+  "perms": [
+   [
+    "Hanta",
+    "50 %",
+    50
+   ],
+   [
+    "HTL Goldstein",
+    "20 %",
+    20
+   ],
+   [
+    "Paradoxx",
+    "20–30 %",
+    25
+   ],
+   [
+    "psycho",
+    "Rest (0–10 %)",
+    5
+   ]
+  ]
+ },
+ {
+  "name": "120%",
+  "perms": [
+   [
+    "totengraeber",
+    "Full Perms",
+    100
+   ]
+  ],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "!FRØ",
+  "perms": [
+   [
+    "poseidon",
+    "Full Perms",
+    100
+   ]
+  ],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "HTL",
+  "perms": [],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "069%",
+  "unknown": true,
+  "perms": [],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "SSJ",
+  "closed": true,
+  "perms": [],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "GT7",
+  "closed": true,
+  "perms": [],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "101%",
+  "closed": true,
+  "perms": [],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "4%",
+  "closed": true,
+  "perms": [],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "121%",
+  "closed": true,
+  "perms": [],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "A0K",
+  "closed": true,
+  "perms": [],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "OTS",
+  "closed": true,
+  "perms": [],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "canada",
+  "closed": true,
+  "perms": [],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "8Ø",
+  "closed": true,
+  "perms": [],
+  "original": "",
+  "founder": ""
+ },
+ {
+  "name": "TMG",
+  "closed": true,
+  "perms": [],
+  "original": "",
+  "founder": ""
+ }
+]
