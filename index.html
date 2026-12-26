@@ -278,8 +278,8 @@ summary{font-size:.95rem;font-weight:500}
     <label>Server-Icon als Bild <input id="ag" type="file" accept="image/*"></label>
     <button>Übernehmen</button>
     <button type="button" id="del">Clan löschen</button>
-    <button type="button" id="save">Neue Datei speichern</button>
-    <p id="am" role="status">Änderungen bleiben erst, wenn du die neue Datei speicherst.</p>
+    <input id="tok" type="password" placeholder="GitHub-Token (nur zum Speichern)" aria-label="GitHub-Token" autocomplete="off">
+    <p id="am" role="status">Übernehmen und Löschen speichern direkt auf GitHub.</p>
   </form>
   <input id="q" type="search" placeholder="Clan oder Nickname suchen" aria-label="Clan oder Nickname suchen">
   <p id="c" aria-live="polite"></p>
@@ -290,7 +290,6 @@ summary{font-size:.95rem;font-weight:500}
 </main>
 <script type="application/json" id="data">[{"name": "110%", "original": "psycho", "founder": "Hanta", "invite": "https://discord.gg/vAedNaA8Y", "perms": [["Hanta", "50 %", 50], ["HTL Goldstein", "20 %", 20], ["Paradoxx", "20–30 %", 25], ["psycho", "Rest (0–10 %)", 5]]}, {"name": "120%", "perms": [["totengraeber", "Full Perms", 100]], "original": "", "founder": ""}, {"name": "!FRØ", "perms": [["poseidon", "Full Perms", 100]], "original": "", "founder": ""}, {"name": "HTL", "perms": [], "original": "", "founder": ""}, {"name": "069%", "unknown": true, "perms": [], "original": "", "founder": ""}, {"name": "SSJ", "closed": true, "perms": [], "original": "", "founder": ""}, {"name": "GT7", "closed": true, "perms": [], "original": "", "founder": ""}, {"name": "101%", "closed": true, "perms": [], "original": "", "founder": ""}, {"name": "4%", "closed": true, "perms": [], "original": "", "founder": ""}, {"name": "121%", "closed": true, "perms": [], "original": "", "founder": ""}, {"name": "A0K", "closed": true, "perms": [], "original": "", "founder": ""}, {"name": "OTS", "closed": true, "perms": [], "original": "", "founder": ""}, {"name": "canada", "closed": true, "perms": [], "original": "", "founder": ""}, {"name": "8Ø", "closed": true, "perms": [], "original": "", "founder": ""}, {"name": "TMG", "closed": true, "perms": [], "original": "", "founder": ""}]</script>
 <script>
-const SOURCE="<!doctype html>\n"+document.documentElement.outerHTML;
 let CLANS=JSON.parse(document.getElementById("data").textContent);
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
@@ -405,9 +404,9 @@ function spin(t){
     }
   }
   if(!calm)requestAnimationFrame(spin);
+}
 if(!calm){
   addEventListener("pointermove",e=>{$("orb").style.transform=`translate(${(e.clientX/innerWidth-.5)*24}px,${(e.clientY/innerHeight-.5)*24}px)`;});
-}
 }
 requestAnimationFrame(spin);
 for(const [label,n] of [["Clans",CLANS.length],["offen",CLANS.filter(c=>!c.closed&&!c.unknown).length],["zu",CLANS.filter(c=>c.closed).length]]){
@@ -459,9 +458,58 @@ function choose(i){
   $("sel").value=i;fill(i);
 }
 const ADMIN_USER="hanta120";
-$("open").onclick=()=>{$("admin").hidden=!$("admin").hidden;choose(CLANS.length?0:-1);$("admin").scrollIntoView();};
+// ===== HIER EINTRAGEN: dein GitHub-Repo =====
+const GH_OWNER="120hanta",GH_REPO="perms-list2027",GH_BRANCH="main",GH_FILE="data.json";
+const GH_URL=`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_FILE}`;
+let sha,loaded=false,busy=false;
+try{$("tok").value=localStorage.getItem("ghtoken")||"";}catch{}
+function gh(url,opt={}){
+  const t=$("tok").value.trim(),headers={Accept:"application/vnd.github+json"};
+  if(t)headers.Authorization="Bearer "+t;
+  return fetch(url,{...opt,headers,cache:"no-store"});
+}
+const toB64=t=>{let b="";for(const x of new TextEncoder().encode(t))b+=String.fromCharCode(x);return btoa(b);};
+const fromB64=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),x=>x.charCodeAt(0)));
+// Vor dem Bearbeiten immer den neuesten Stand direkt von GitHub holen
+async function pull(){
+  loaded=false;$("am").textContent="Lade Stand von GitHub …";
+  try{
+    const r=await gh(GH_URL+"?ref="+GH_BRANCH);
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    CLANS=JSON.parse(fromB64(d.content));sha=d.sha;loaded=true;
+    resync();choose(CLANS.length?0:-1);
+    $("am").textContent="Aktueller Stand geladen.";
+  }catch(e){
+    $("am").textContent="Laden fehlgeschlagen ("+e.message+"). Prüfe Repo-Name, data.json und Token.";
+  }
+}
+// Schreibt die neue Liste als Commit in data.json
+async function publish(list){
+  const t=$("tok").value.trim();
+  if(!t){$("am").textContent="Bitte zuerst den GitHub-Token eintragen.";return false;}
+  if(!loaded){$("am").textContent="Stand noch nicht geladen. Admin schließen und neu öffnen.";return false;}
+  if(busy)return false;
+  busy=true;$("am").textContent="Speichere …";
+  try{
+    const r=await gh(GH_URL,{method:"PUT",body:JSON.stringify({message:"Liste aktualisiert",branch:GH_BRANCH,sha,content:toB64(JSON.stringify(list,null,1)+"\n")})});
+    if(!r.ok)throw new Error(r.status===409?"data.json wurde inzwischen geändert, Admin neu öffnen":r.status===401||r.status===403||r.status===404?"Token ungültig oder ohne Schreibrecht":"Fehler "+r.status);
+    sha=(await r.json()).content.sha;CLANS=list;
+    try{localStorage.setItem("ghtoken",t);}catch{}
+    resync();$("am").textContent="Gespeichert. In etwa 1–2 Minuten sehen es alle.";
+    return true;
+  }catch(e){
+    $("am").textContent="Nicht gespeichert: "+e.message;return false;
+  }finally{busy=false;}
+}
+$("open").onclick=()=>{
+  $("admin").hidden=!$("admin").hidden;
+  if($("admin").hidden)return;
+  choose(CLANS.length?0:-1);$("admin").scrollIntoView();pull();
+};
+$("tok").onchange=()=>{if(!loaded)pull();};
 $("sel").onchange=()=>fill(+$("sel").value);
-$("admin").onsubmit=e=>{
+$("admin").onsubmit=async e=>{
   e.preventDefault();
   const perms=$("ap").value.split("\n").filter(l=>l.trim()).map(l=>{
     const k=l.indexOf(":"),n=(k<0?l:l.slice(0,k)).trim();let t=k<0?"":l.slice(k+1).trim();
@@ -472,19 +520,14 @@ $("admin").onsubmit=e=>{
   });
   const c={name:$("an").value.trim(),original:$("ao").value.trim(),founder:$("af").value.trim(),invite:$("ai").value.trim(),closed:$("ac").value==="closed",unknown:$("ac").value==="unknown",icon,perms};
   let i=+$("sel").value;
-  if(i<0)i=CLANS.push(c)-1;else CLANS[i]=c;
-  choose(i);render();$("am").textContent="Übernommen. Jetzt noch die neue Datei speichern.";
+  const list=[...CLANS];
+  if(i<0)i=list.push(c)-1;else list[i]=c;
+  if(await publish(list))choose(i);
 };
-$("del").onclick=()=>{
+$("del").onclick=async()=>{
   const i=+$("sel").value;if(i<0)return;
   if(!sure){sure=true;$("del").textContent="Wirklich löschen?";return;}
-  CLANS.splice(i,1);choose(CLANS.length?0:-1);render();
-};
-$("save").onclick=()=>{
-  const json=JSON.stringify(CLANS).replace(/</g,"\\u003c");
-  const html=SOURCE.replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));
-  a.download="perms-list-2027.html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  if(await publish(CLANS.filter((_,n)=>n!==i)))choose(CLANS.length?0:-1);
 };
 // Login: erst aktiv, wenn hier eure Werte stehen (nur öffentliche Keys, nie Secret Keys)
 const SUPABASE_URL="https://xvlqoqeswhtxtswymkgg.supabase.co",SUPABASE_ANON_KEY="sb_publishable_3u0osA1xxe0uC6ngxMM6xw_9tqKbqKu",TURNSTILE_SITE_KEY="0x4AAAAAAHB4arHd2OWSDdbS",MAIL_DOMAIN="users.local";
@@ -541,6 +584,11 @@ for(const c of CLANS.filter(c=>!c.closed&&!c.unknown)){
   b.onclick=()=>{pick=c.name;render();location.hash="#liste";scrollTo(0,0);};$("opens").append(b);
 }
 document.documentElement.classList.add("js");
+// Jeder Besucher bekommt den gespeicherten Stand (eingebettete Daten sind nur der Notfall-Ersatz)
+fetch("data.json?t="+Date.now(),{cache:"no-store"})
+  .then(r=>r.ok?r.json():Promise.reject(r.status))
+  .then(d=>{if(!loaded){CLANS=d;resync();}})
+  .catch(e=>console.warn("data.json nicht geladen:",e));
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");seen.unobserve(e.target);}}),{threshold:.1});
 document.querySelectorAll(".rv").forEach(x=>seen.observe(x));
 const bar=el("div");bar.id="bar";document.body.append(bar);
