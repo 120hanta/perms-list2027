@@ -4,6 +4,9 @@
   "original": "psycho",
   "founder": "Hanta",
   "invite": "https://discord.gg/vAedNaA8Y",
+  "closed": false,
+  "unknown": false,
+  "icon": "",
   "perms": [
    [
     "Hanta",
