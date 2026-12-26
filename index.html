@@ -296,20 +296,32 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 const ICONS={};
 // Discord-API: Invite-Code -> Server-Icon + Name + Online-Zahl. Braucht nur den Invite, kein Bot-Token/Login.
 function serverIcon(code){
-  return ICONS[code]??=fetch("https://discord.com/api/v10/invites/"+encodeURIComponent(code)+"?with_counts=true")
-    .then(r=>r.ok?r.json():null)
-    .then(d=>d&&d.guild?{
-      icon:d.guild.icon?`https://cdn.discordapp.com/icons/${d.guild.id}/${d.guild.icon}.png?size=96`:null,
-      name:d.guild.name,online:d.approximate_presence_count,total:d.approximate_member_count
-    }:null)
-    .catch(()=>null);
+  if(ICONS[code])return ICONS[code];
+  try{const o=JSON.parse(localStorage.getItem("icon:"+code));if(o&&Date.now()-o.at<864e5)return ICONS[code]=Promise.resolve(o.d);}catch{}
+  return ICONS[code]=fetch("https://discord.com/api/v10/invites/"+encodeURIComponent(code)+"?with_counts=true")
+    .then(r=>{if(!r.ok)throw new Error("Discord "+r.status);return r.json();})
+    .then(j=>{
+      if(!j.guild)return null;
+      const d={icon:j.guild.icon?`https://cdn.discordapp.com/icons/${j.guild.id}/${j.guild.icon}.png?size=96`:null,
+        name:j.guild.name,online:j.approximate_presence_count,total:j.approximate_member_count};
+      try{localStorage.setItem("icon:"+code,JSON.stringify({at:Date.now(),d}));}catch{}
+      return d;
+    })
+    // Fehler nicht merken, damit später erneut geladen wird
+    .catch(e=>{console.warn("Server-Icon:",e.message);delete ICONS[code];return null;});
 }
+const inviteCode=u=>((u||"").match(/^(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord\.com\/invite)\/([\w-]+)/i)||[])[1];
 let pick="";
 function iconEl(c){
-  const ic=el(c.icon?"img":"span","ic",c.icon?"":c.name.slice(0,3));
-  if(c.icon){ic.src=c.icon;ic.alt="";}
-  const m=(c.invite||"").match(/^(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord\.com\/invite)\/([\w-]+)/i);
-  if(m&&!c.icon)serverIcon(m[1]).then(d=>{
+  const src=c.icon||c.iconUrl;
+  const ic=el(src?"img":"span","ic",src?"":c.name.slice(0,3));
+  if(src){
+    ic.src=src;ic.alt="";
+    ic.onerror=()=>ic.replaceWith(el("span","ic",c.name.slice(0,3)));
+    return ic;
+  }
+  const code=inviteCode(c.invite);
+  if(code)serverIcon(code).then(d=>{
     if(!d)return;
     const t=d.name+(d.online!=null?" · "+d.online+" online":"");
     if(d.icon){const i=el("img","ic");i.alt="";i.src=d.icon;i.title=t;ic.replaceWith(i);}
@@ -520,6 +532,12 @@ $("admin").onsubmit=async e=>{
   });
   const c={name:$("an").value.trim(),original:$("ao").value.trim(),founder:$("af").value.trim(),invite:$("ai").value.trim(),closed:$("ac").value==="closed",unknown:$("ac").value==="unknown",icon,perms};
   let i=+$("sel").value;
+  // Icon-Adresse mitspeichern, dann muss nicht jeder Besucher Discord fragen
+  const code=inviteCode(c.invite);
+  if(!c.icon&&code){
+    const d=await serverIcon(code),old=CLANS[i];
+    c.iconUrl=d?.icon||(old&&old.invite===c.invite?old.iconUrl:undefined);
+  }
   const list=[...CLANS];
   if(i<0)i=list.push(c)-1;else list[i]=c;
   if(await publish(list))choose(i);
