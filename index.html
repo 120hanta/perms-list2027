@@ -148,6 +148,9 @@ nav::before{content:"Perms-List";font-weight:800;margin:0 12px}
 .js .rv{opacity:0;transform:translateY(50px);transition:opacity .8s,transform .8s}
 .js .rv.in{opacity:1;transform:none}
 #login{margin-left:auto;font:800 14px "Inter Tight",sans-serif;background:#fff;color:#000;border:0;border-radius:99px;padding:9px 20px;cursor:pointer}
+#who{margin-left:auto;font:600 13px "JetBrains Mono",monospace;color:var(--ok);padding:0 4px}
+#who[hidden]{display:none}
+#who+#login{margin-left:0}
 dialog{margin:auto;border:1px solid var(--line);border-radius:24px;background:#0b0b0d;color:var(--ink);padding:28px;width:min(92vw,380px)}
 dialog::backdrop{background:#000c}
 dialog[open]{animation:in .4s}
@@ -213,7 +216,7 @@ nav{animation:drop .7s 1.3s cubic-bezier(.2,1.2,.4,1) backwards}
   </form></dialog>
 <div id="smoke" aria-hidden="true"></div>
 <main>
-  <nav><a href="#start">Start</a><a href="#liste">Liste</a><button id="login" type="button">Login</button></nav>
+  <nav><a href="#start">Start</a><a href="#liste">Liste</a><span id="who" hidden></span><button id="login" type="button">Login</button></nav>
   <section id="start">
     <div class="hero">
       <div>
@@ -221,6 +224,7 @@ nav{animation:drop .7s 1.3s cubic-bezier(.2,1.2,.4,1) backwards}
         <h1><span>Alle Clans.</span> <span class="dim" style="animation-delay:.12s">Alle Perms.</span> <span style="animation-delay:.24s">Eine Liste.</span></h1>
         <p class="sub">Founder, Perms und Status auf einen Blick. Wir sind das Team hinter der Perms-List 2027.</p>
         <div class="btns"><a class="go" href="#liste">Zur Liste</a></div>
+        <p class="sub" style="margin-top:12px;font-size:.9rem">Account nötig – kostenlos in 10 Sekunden erstellt.</p>
       </div>
       <div class="orb" id="orb" aria-hidden="true"><canvas id="cv" width="600" height="600"></canvas></div>
     </div>
@@ -341,8 +345,14 @@ function render(){
 }
 $("q").addEventListener("input",render);
 render();
-function route(){const l=location.hash==="#liste";$("start").hidden=l;$("liste").hidden=!l;}
-addEventListener("hashchange",route);route();
+$("open").hidden=true;
+function route(){
+  const l=location.hash==="#liste";
+  if(l&&!user){openLogin();location.hash="";return;}
+  $("start").hidden=l;$("liste").hidden=!l;
+  if(l)$("open").hidden=!(user&&user.user.email.split("@")[0]===ADMIN_USER);
+}
+addEventListener("hashchange",route);
 const cx=$("cv").getContext("2d");
 const ball=(n,i)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*2.39996;return [r*Math.cos(a),y,r*Math.sin(a)];};
 const pts=Array.from({length:42},(_,i)=>ball(42,i));
@@ -398,6 +408,7 @@ function choose(i){
   $("sel").replaceChildren(...CLANS.map((c,n)=>new Option(c.name,n)),new Option("+ Neuer Clan",-1));
   $("sel").value=i;fill(i);
 }
+const ADMIN_USER="hanta120";
 $("open").onclick=()=>{$("admin").hidden=!$("admin").hidden;choose(CLANS.length?0:-1);$("admin").scrollIntoView();};
 $("sel").onchange=()=>fill(+$("sel").value);
 $("admin").onsubmit=e=>{
@@ -426,22 +437,32 @@ $("save").onclick=()=>{
   a.download="perms-list-2027.html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 // Login: erst aktiv, wenn hier eure Werte stehen (nur öffentliche Keys, nie Secret Keys)
-const SUPABASE_URL="",SUPABASE_ANON_KEY="",TURNSTILE_SITE_KEY="",MAIL_DOMAIN="";
+const SUPABASE_URL="https://xvlqoqeswhtxtswymkgg.supabase.co",SUPABASE_ANON_KEY="sb_publishable_3u0osA1xxe0uC6ngxMM6xw_9tqKbqKu",TURNSTILE_SITE_KEY="0x4AAAAAAHB4arHd2OWSDdbS",MAIL_DOMAIN="users.local";
 const ready=SUPABASE_URL&&SUPABASE_ANON_KEY&&TURNSTILE_SITE_KEY&&MAIL_DOMAIN;
 let db,token="",widget,user=null;
 const load=src=>new Promise((ok,no)=>{const s=el("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s);});
-function mark(session){user=session;$("login").textContent=session?"Ausloggen":"Login";}
+function mark(session){
+  user=session;
+  $("login").textContent=session?"Ausloggen":"Login";
+  $("who").hidden=!session;
+  if(session)$("who").textContent="Hey, "+session.user.email.split("@")[0];
+  if(location.hash==="#liste")route();
+}
+function openLogin(){
+  $("dlg").showModal();
+  if(!db)return;
+  widget??=turnstile.render("#cap",{sitekey:TURNSTILE_SITE_KEY,callback:t=>token=t,"expired-callback":()=>token=""});
+}
 if(ready)Promise.all([load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"),load("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit")]).then(async()=>{
   db=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
   let {data:{session}}=await db.auth.getSession();
   if(session&&Date.now()-Number(localStorage.getItem("since"))>2592e6){await db.auth.signOut();session=null;}
   mark(session);
+  route();
 });
 $("login").onclick=async()=>{
-  if(user){await db.auth.signOut();return mark(null);}
-  $("dlg").showModal();
-  if(!db)return;
-  widget??=turnstile.render("#cap",{sitekey:TURNSTILE_SITE_KEY,callback:t=>token=t,"expired-callback":()=>token=""});
+  if(user){await db.auth.signOut();mark(null);location.hash="";return;}
+  openLogin();
 };
 function mode(up){
   document.querySelector(".tabs").classList.toggle("up",up);$("go").value=up?"up":"in";
@@ -462,7 +483,9 @@ $("auth").onsubmit=async e=>{
   token="";turnstile.reset(widget);
   if(error||!data.session){say(up?"Konto konnte nicht erstellt werden. Vielleicht ist der Username vergeben.":"Username oder Passwort falsch.");return;}
   localStorage.setItem("since",Date.now());$("pw").value="";mark(data.session);$("dlg").close();
+  location.hash="#liste";route();
 };
+route();
 for(const c of CLANS.filter(c=>!c.closed&&!c.unknown)){
   const b=el("button");b.type="button";b.append(iconEl(c),el("span","",c.name));
   b.onclick=()=>{pick=c.name;render();location.hash="#liste";scrollTo(0,0);};$("opens").append(b);
