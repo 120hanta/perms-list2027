@@ -49,15 +49,21 @@
  },
  {
   "name": "!FRØ",
+  "original": "",
+  "founder": "",
+  "invite": "https://discord.gg/acfwBF63Cd",
+  "closed": false,
+  "unknown": false,
+  "icon": "",
   "perms": [
    [
     "poseidon",
     "Full Perms",
-    100
+    0
    ]
   ],
-  "original": "",
-  "founder": ""
+  "iconUrl": "https://cdn.discordapp.com/icons/1580234671680393288/e6e1d9691aec37206e47511cb033e6d9.png?size=96",
+  "updated": "2026-12-26"
  },
  {
   "name": "HTL",
